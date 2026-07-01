@@ -2,6 +2,7 @@
 
 - [[Home]]
 - [[Architecture|architecture]]
+- [[Configuration|configuration]]
 - [[Design decisions|decisions]]
 - [[Redfish reference|redfish]]
 - [[Claude skill|skill]]

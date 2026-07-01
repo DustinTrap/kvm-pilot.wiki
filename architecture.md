@@ -32,7 +32,7 @@ grounding, portability rules, open questions) and [`decisions.md`](decisions)
 ## Capability protocols
 
 Rather than one monolithic interface, each feature area is a small,
-`@runtime_checkable` `Protocol` in [`kvm_pilot.drivers.base`](../src/kvm_pilot/drivers/base.py):
+`@runtime_checkable` `Protocol` in [`kvm_pilot.drivers.base`](https://github.com/DustinTrap/kvm-pilot/blob/main/src/kvm_pilot/drivers/base.py):
 `SystemInfo`, `Power`, `HID`, `Video`, `VirtualMedia`, `GPIO`, `Events`, plus the
 sensing protocols `Logs`, `BootProgress`, `Sensors`, `SerialConsole`, and
 `Watchdog` (the cheaper-than-vision signals — see the sensing model in the
@@ -87,7 +87,7 @@ via a `kvm_pilot.drivers` **entry-point group**, so a driver can ship as a separ
 pip package without forking the core. A dedicated `PiKVMDriver` will hold the shared
 kvmd logic; `GLKVMDriver` / `BliKVMDriver` subclass it and override only the deltas.
 The second device driver — **Redfish** (`make_driver("redfish")`,
-[`drivers/redfish/`](../src/kvm_pilot/drivers/redfish/)) — **has landed**: one DMTF-standard
+[`drivers/redfish/`](https://github.com/DustinTrap/kvm-pilot/tree/main/src/kvm_pilot/drivers/redfish)) — **has landed**: one DMTF-standard
 stdlib client covering iDRAC, iLO, Supermicro, Lenovo XCC, and OpenBMC. It is portable
 by *navigating hypermedia* — it follows `@odata.id` links and reads
 `@Redfish.ActionInfo`/`AllowableValues` rather than hard-coding vendor ids or version
@@ -106,21 +106,21 @@ second device family lands.)
 
 ## Migration
 
-- [x] **Step 1 — capability protocols** ([`drivers/base.py`](../src/kvm_pilot/drivers/base.py)).
+- [x] **Step 1 — capability protocols** ([`drivers/base.py`](https://github.com/DustinTrap/kvm-pilot/blob/main/src/kvm_pilot/drivers/base.py)).
       `KVMClient` implements them via `CapabilityMixin`; no behaviour change.
 - [ ] **Step 2** — split `http.py` into `HttpTransport` + `AuthStrategy`.
 - [x] **Step 3 — driver registry + PiKVM family.** `make_driver(kind, **conf)` +
-      `register_driver()` ([`drivers/__init__.py`](../src/kvm_pilot/drivers/__init__.py)),
+      `register_driver()` ([`drivers/__init__.py`](https://github.com/DustinTrap/kvm-pilot/blob/main/src/kvm_pilot/drivers/__init__.py)),
       a `--driver` CLI flag, and `HostConfig.driver` (+ `KVM_PILOT_DRIVER`). `KVMClient`
       was split into a canonical `PiKVMDriver` base with thin `GLKVMDriver` /
-      `BliKVMDriver` subclasses ([`drivers/pikvm.py`](../src/kvm_pilot/drivers/pikvm.py));
+      `BliKVMDriver` subclasses ([`drivers/pikvm.py`](https://github.com/DustinTrap/kvm-pilot/blob/main/src/kvm_pilot/drivers/pikvm.py));
       `KVMClient`/`PiKVMClient` stay as aliases. `GLKVMDriver` detects the GL
       "API disabled" 404 (→ `ApiDisabledError`) and tracks per-firmware quirks.
       (Moving `PiKVMDriver` out of `client.py` into `drivers/pikvm/` is deferred.)
 - [x] **Step 4 — drivers.** Two concrete non-PiKVM drivers have landed:
-      `FakeDriver` ([`drivers/fake.py`](../src/kvm_pilot/drivers/fake.py)) — in-process,
+      `FakeDriver` ([`drivers/fake.py`](https://github.com/DustinTrap/kvm-pilot/blob/main/src/kvm_pilot/drivers/fake.py)) — in-process,
       no hardware (#2) — and `RedfishDriver`
-      ([`drivers/redfish/`](../src/kvm_pilot/drivers/redfish/)), one stdlib client for
+      ([`drivers/redfish/`](https://github.com/DustinTrap/kvm-pilot/tree/main/src/kvm_pilot/drivers/redfish)), one stdlib client for
       Dell iDRAC / HPE iLO / Supermicro / Lenovo XCC / OpenBMC. Redfish proves the
       capability seam: it advertises a *complementary* set
       (`SystemInfo`, `Power`, `BootProgress`, `Sensors`, `Logs`, `VirtualMedia`) and

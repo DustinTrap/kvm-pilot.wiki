@@ -1,6 +1,6 @@
 # RedfishDriver — reference
 
-Implementation notes for [`drivers/redfish/`](../src/kvm_pilot/drivers/redfish/),
+Implementation notes for [`drivers/redfish/`](https://github.com/DustinTrap/kvm-pilot/tree/main/src/kvm_pilot/drivers/redfish),
 grounded in the DMTF Redfish spec and Dell/HPE/Supermicro/Lenovo/OpenBMC docs.
 
 > **Status:** alpha, **mock-tested only — never run against a real BMC.** Behaviors
@@ -104,7 +104,7 @@ report"); unknown enum → `unknown` (never raise).
 ## Safety
 
 Reset and virtual-media insert/eject route through `SafetyPolicy.guard()` with the
-`redfish.*` ids in [`safety.py`](../src/kvm_pilot/safety.py). Reads are never gated.
+`redfish.*` ids in [`safety.py`](https://github.com/DustinTrap/kvm-pilot/blob/main/src/kvm_pilot/safety.py). Reads are never gated.
 
 ## Open questions (need real hardware — [#29](https://github.com/DustinTrap/kvm-pilot/issues/29))
 
