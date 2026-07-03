@@ -1,6 +1,6 @@
 # Hardware Compatibility (community-reported)
 
-_Auto-generated from 1 test run(s) · last updated 2026-07-03 16:32 UTC_
+_Auto-generated from 3 test run(s) · last updated 2026-07-03 17:42 UTC_
 
 Each cell shows the **pass rate** and sample count **n** for a capability on a device+firmware combo. Cells with fewer than 3 runs show `…` (insufficient data); `·` = never exercised.
 
@@ -8,6 +8,7 @@ Each cell shows the **pass rate** and sample count **n** for a capability on a d
 
 | Device | Firmware | info | snapshot | healthcheck | logs | power_state | virtual_media† | power† | firmware_update† |
 |---|---|---|---|---|---|---|---|---|---|
-| **gl.inet RM1PE** | V1.5.1 release2 | …&nbsp;n=1 | …&nbsp;n=1 | …&nbsp;n=1 | …&nbsp;n=1 | …&nbsp;n=1 | · | · | …&nbsp;n=1 |
+| **gl.inet RM1PE** | V1.5.1 release2 | …&nbsp;n=2 | …&nbsp;n=2 | …&nbsp;n=2 | …&nbsp;n=2 | …&nbsp;n=2 | · | · | …&nbsp;n=1 |
+| **gl.inet RM1PE** | V1.9.1 release1 | …&nbsp;n=1 | …&nbsp;n=1 | …&nbsp;n=1 | …&nbsp;n=1 | …&nbsp;n=1 | · | · | · |
 
 Legend: ✅ all-pass · ⚠️ mixed · ❌ all-fail · … insufficient (n<3) · · not tested
