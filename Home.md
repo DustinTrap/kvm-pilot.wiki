@@ -20,7 +20,7 @@ on every push to `main` — edit the files here, never the wiki directly).
 - [Firmware registry](firmware-registry) — the firmware-currency check, the community registry data model, and the GitHub-based single-source-of-truth + ingestion design (#80 follow-up).
 - [Remote firmware update](firmware-update) — the GL `/api/upgrade/*` surface, the reliability/risk model, and the gated `firmware-update` command (#92).
 - [Claude skill](skill) — the bundled skill for driving `kvm-pilot` from Claude.
-- [MCP server](mcp-server) — the experimental Model Context Protocol server.
+- [MCP server](mcp-server) — the bundled Model Context Protocol server (`kvm-pilot-mcp`).
 
 ## Contributing & security
 
