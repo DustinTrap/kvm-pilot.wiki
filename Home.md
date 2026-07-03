@@ -17,6 +17,7 @@ on every push to `main` — edit the files here, never the wiki directly).
 - [Configuration](configuration) — the config file, every `KVM_PILOT_*` env var, and precedence.
 - [Design decisions](decisions) — the "looks wrong but is intentional" record, newest first.
 - [Redfish reference](redfish) — the BMC driver: hypermedia navigation, auth, and firmware quirks.
+- [Firmware registry](firmware-registry) — the firmware-currency check, the community registry data model, and the GitHub-based single-source-of-truth + ingestion design (#80 follow-up).
 - [Claude skill](skill) — the bundled skill for driving `kvm-pilot` from Claude.
 - [MCP server](mcp-server) — the experimental Model Context Protocol server.
 
