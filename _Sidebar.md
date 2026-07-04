@@ -1,6 +1,7 @@
 ### kvm-pilot docs
 
 - [[Home]]
+- [[Getting started|getting-started]]
 - [[Architecture|architecture]]
 - [[Configuration|configuration]]
 - [[Design decisions|decisions]]
