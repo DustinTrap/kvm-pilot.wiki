@@ -5,6 +5,7 @@
 - [[Architecture|architecture]]
 - [[Configuration|configuration]]
 - [[Design decisions|decisions]]
+- [[Reflexes (RFC)|reflexes]]
 - [[Redfish reference|redfish]]
 - [[Claude skill|skill]]
 - [[MCP server|mcp-server]]
