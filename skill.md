@@ -8,9 +8,10 @@ description: >-
   (POST, GRUB, installer, login, crash). Backed by the `kvm-pilot` Python
   package; vision runs on Claude or a local OpenAI-compatible VLM. **No single
   interface is best for everything — pick per action: the bundled MCP server
-  (`kvm-pilot-mcp`) for the visual loop (snapshot/classify) and gated power, the
-  CLI for logs/capabilities/firmware/events/HID/media, the Python library for
-  mouse and MSD switching, and SSH for appliance maintenance the tool can't do.
+  (`kvm-pilot-mcp`) for the visual loop (snapshot/classify), gated act tools
+  (keyboard/mouse/media), and gated power; the CLI for
+  logs/capabilities/firmware/events and scripting; the Python library for MSD
+  mode switching; and SSH for appliance maintenance the tool can't do.
   See the interface matrix in the skill body.** Early alpha — most device/capability
   combos are still unverified (only a few exercised live, on a GL-RM1PE); treat
   every operation as unverified and confirm destructive steps with the user.
@@ -43,7 +44,7 @@ remote before physical**, below).
 
 | Action | Best interface | Notes / fallback |
 |---|---|---|
-| See the screen as a model-visible image | **MCP** `snapshot` | Returns a real image content block — no screenshot-file round-trip. CLI `snapshot` writes a file. |
+| See the screen as a model-visible image | **MCP** `snapshot` | Returns a real image content block — no screenshot-file round-trip. CLI `snapshot` writes a file. The JSON payload carries `signal` (online/resolution/fps/format) and `unchanged_since_last_snapshot` — a byte-identical frame when the screen should have changed means stale/cached pixels: check `signal` + `logs` before trusting or acting on it. |
 | Classify boot/run phase | **MCP** `classify_screen` | Uses the server's vision backend if configured; **with no server key it falls back to caller-side** — hands you the screenshot + prompt to classify yourself (a `[json, image]` result). CLI: `classify` / `watch`. |
 | Preflight audit (run first) | **MCP** `healthcheck` or CLI `healthcheck` | The intake gate — see below. |
 | Device info / host power state | **MCP** `info` / `power_state`, or CLI | Either works. |
@@ -51,6 +52,7 @@ remote before physical**, below).
 | **Read the device/host event log** | **MCP** `logs` or **CLI `logs`** | The text diagnostic when video/streamer/power looks wrong — it names a fault (e.g. a stuck encoder behind a `snapshot` 503) a screenshot can't. |
 | Type / press a key / send a shortcut on the host console | **MCP** `type_text` / `press_key` / `send_shortcut` / `ctrl_alt_delete`, or CLI `type` / `key` | HID input, gated by effect: needs `KVM_PILOT_MCP_ALLOW_HID` + per-call approval; a reboot chord (Ctrl+Alt+Del, SysRq) needs `ALLOW_POWER`. |
 | Move / click the mouse (installers, BIOS, desktops) | **MCP** `mouse` | Absolute positioning; `percent` coords by default. A click must carry `observed_frame_ref` from a recent `snapshot` (refused if the host rebooted since). Needs `KVM_PILOT_MCP_ALLOW_HID`. |
+| See what media is already on the KVM | **MCP** `list_virtual_media` or CLI `media-list` | Read-only MSD inventory. **Check this before asking the user to download or upload an ISO** — the image may already be in storage from an earlier install; mount it instead of round-tripping gigabytes. |
 | Mount / eject install media | **MCP** `mount_iso` / `eject`, or CLI `mount` / `eject` | Virtual media (ISO path or URL). MCP needs `KVM_PILOT_MCP_ALLOW_MEDIA` + approval. |
 | firmware-check/update, events, watch | **CLI only** | The MCP server does not expose these. |
 | MSD mode switching | **Python library only** | Not in MCP or CLI. |
@@ -107,7 +109,10 @@ Prefer remote recovery, in this order, and present the options in this order:
 - Read-only: `info`, `power_state`, `capabilities`, `healthcheck`, `logs`,
   `snapshot` (model-visible JPEG), `classify_screen` (boot/run phase — uses a
   server-side vision backend if configured, else falls back to caller-side
-  classification), `ssh_reachable`
+  classification), `ssh_reachable`, `list_virtual_media` (MSD storage
+  inventory — check it before requesting an ISO download/upload), and
+  `ssh_discover` (CIDR scan — RISKY/opt-in, needs `confirm=true`, user-owned
+  networks only)
 - **Destructive act tools** — each needs the operator to opt the tool's *effect*
   in via an env flag **and** a per-invocation approval (a human elicitation, or
   `confirm=true` under a standing policy):
@@ -140,10 +145,11 @@ the tools silently don't load. Use `-s user` (or a committed repo `.mcp.json`)
 so it's available wherever you start. Point it at a config-file **profile**
 (`KVM_PILOT_PROFILE`) so the device password lives in
 `~/.config/kvm-pilot/config.toml`, not the MCP host config; every tool also
-takes a `profile` argument to retarget. Keep `KVM_PILOT_MCP_DRY_RUN=1` for this
-untested alpha — destructive calls are logged, not sent. The `power` tool is
-**disabled** unless the operator sets `KVM_PILOT_MCP_ALLOW_POWER=1` in the
-server's own `env`, and even then MCP hosts should require per-call human
+takes a `profile` argument to retarget. Keep `KVM_PILOT_MCP_DRY_RUN=1` until the
+user trusts a flow on their hardware — destructive calls are logged, not sent.
+Every destructive tool is **disabled** until the operator opts its effect class
+in via the server's own `env` (`KVM_PILOT_MCP_ALLOW_POWER` / `_ALLOW_HID` /
+`_ALLOW_MEDIA` / `_ALLOW_SSH`), and even then each call needs per-invocation
 approval (never "always allow"). Full operator guide:
 [MCP server README](https://github.com/DustinTrap/kvm-pilot/blob/main/src/kvm_pilot/mcp/README.md).
 
@@ -180,7 +186,7 @@ pip install --pre kvm-pilot               # CLI + this skill + the MCP server
 pip install --pre "kvm-pilot[totp]"       # add if the device has 2FA enabled
 ```
 
-It's a pre-release, so `--pre` (or pinning `==0.1.0a7`) is required — a bare
+It's a pre-release, so `--pre` (or pinning the exact current version) is required — a bare
 `pip install kvm-pilot` deliberately picks up no alpha. A single install brings
 the `kvm-pilot` CLI, the `kvm-pilot-mcp` server, and this skill file. For the
 latest unreleased tree, install from git:
@@ -277,22 +283,25 @@ clicks), GPIO, Redfish resets — are gated by `SafetyPolicy`
 - The `confirm` callback runs only for calls that would really be sent;
   returning `False` blocks the call with `SafetyError`.
 
-When acting on a user's real hardware — which, again, this package has never
-been validated against — confirm each destructive step with the user first
-unless they have explicitly said otherwise.
+When acting on a user's real hardware, remember most device+capability combos
+are still unverified (check the Hardware-Compatibility matrix) — confirm each
+destructive step with the user first unless they have explicitly said otherwise.
 
 ## CLI
 
-The CLI is the **primary (often only) interface** for a large part of the
-surface — `firmware-check`/`firmware-update`, `events`, `watch`, `type`/`key`,
-`mount`/`eject` have no MCP tool (see the interface matrix above). Use the MCP
-server for the visual loop (`snapshot`/`classify`), gated `power`, and the
-read-only checks it does expose (`info`/`healthcheck`/`capabilities`/`logs`/
-`power_state`); use the CLI for everything else and for one-off checks when no
-MCP host is in the loop.
+The CLI covers the **full surface** and is the only interface for
+`firmware-check`/`firmware-update`, `events`, `watch`, and `ssh-bootstrap`
+(see the interface matrix above — keyboard/mouse/media DO have MCP act tools
+since 0.1.0a8). Use the MCP server for the visual loop (`snapshot`/`classify`)
+and the gated act/power tools inside an agent session; use the CLI for
+everything else and for one-off checks when no MCP host is in the loop.
 
-`kvm-pilot info | capabilities | healthcheck | firmware-check | snapshot | power |
-power-cycle | type | key | mount | eject | classify | watch | events`. Run
+The full command set (see [docs/cli.md](https://github.com/DustinTrap/kvm-pilot/blob/main/docs/cli.md)
+for the reference table): `kvm-pilot info | capabilities | healthcheck |
+firmware-check | firmware-update | snapshot | sensors | logs | ssh-check |
+ssh-exec | ssh-discover | ssh-bootstrap | boot-progress | power | power-cycle |
+type | key | mouse-move | click | media-list | mount | eject | classify |
+watch | events`. Run
 `healthcheck` on first contact (see above); it also auto-runs ahead of destructive
 subcommands. `firmware-check` reports firmware currency and, where a device knows
 its vendor's latest, the update to contribute to the registry.
