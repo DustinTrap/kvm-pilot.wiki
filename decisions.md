@@ -5,6 +5,20 @@ are intentional**, so they don't get re-litigated. Newest first.
 
 ## Drivers
 
+### Host-visible virtual-media device names are per-driver data, seeded GL-only ([#78](https://github.com/DustinTrap/kvm-pilot/issues/78))
+The device name a target host shows for a brand's MSD gadget (GLKVM: the observed
+`UEFI: Glinet Optical Drive 1.00` boot-menu entry) is declared as a driver class
+attribute, `virtual_media_host_pattern`. Not a `Quirk` — a quirk is a defect plus
+workaround, and this is a positive expected signal. Not a firmware-registry `profile`
+field — the gadget name is brand/driver identity (same across GL products and firmware),
+not per-(vendor, product, version) data, and it must be available offline like
+`capabilities()`, whereas registry matching needs a live `get_firmware_info()` probe.
+The value is a **substring**, not a regex (matching `Quirk.firmware` semantics) — the
+trailing "1.00" is a USB revision that may vary. PiKVM/BliKVM/Redfish deliberately stay
+`None` until observed on real hardware (don't invent device data). Consumers today:
+the `msd-online` healthcheck detail and the MCP `list_virtual_media` `host_visible_as`
+field. Automated boot-entry matching is future work that will read this same attribute.
+
 ### SSH-to-target is a per-profile channel, not a KVM-driver capability ([#81](https://github.com/DustinTrap/kvm-pilot/issues/81))
 The in-band SSH channel targets the **managed host's OS** — a different machine from
 the KVM appliance, with its own address (`ssh_host`) and login. It could have been a
@@ -322,6 +336,38 @@ whose docstring enumerates the divergences — including that GL firmware
 self-reports as `rpi/rpi4/v3`, so nothing in `/api/info` reveals the fork.
 `pikvm.py` re-exports the moved symbols for one release (the package is on
 PyPI); the public `from kvm_pilot import GLKVMDriver` path never changed.
+
+### Derived maturity lives in the shipped registry under schema v2, not behind #97's v3 (#98)
+The maturity levels `kvm_pilot.maturity` derives from the run ledger are written
+into the *bundled* `firmware_registry.json` as an **additive** optional
+`versions[]` key while `schema_version` stays 2 — deliberately not gated on
+#97's v3 restructure. Why: (a) deployed clients' hand-rolled validators ignore
+unknown entry keys, so a cache-refreshed registry bearing `versions[]` still
+validates on every released install; (b) the registry ships in the wheel, so
+#102's MCP/healthcheck consumers can read maturity via `load_registry()`
+without re-deriving from the ledger (which was repo-only when this was decided;
+#102 later shipped the ledger in the wheel too); (c) blocking a pure function +
+CI drift gate on a breaking data migration it does not use would invert the
+dependency. When #97 lands v3 (known_bad into version rows, currency-reader
+migration, `additionalProperties` tightening) it ports these rows as-is.
+
+### support_matrix reports ledger evidence; maturity stays #98's derived output (#102)
+The MCP `support_matrix` tool and the `support-evidence` healthcheck finding
+report the raw run-ledger evidence — per-combo pass/fail counts, last outcomes,
+a `never_exercised` list — and *join* the maturity level from the shipped
+registry's #98-derived `versions[].maturity` rows. `kvm_pilot.support_matrix`
+never computes a level itself: hand-approximating (or re-deriving) levels in a
+second place would create exactly the derived-vs-committed drift #98's CI check
+exists to prevent. Two consequences: the ledger moved into the wheel
+(`src/kvm_pilot/data/test_runs.jsonl`) so the evidence answers offline from
+`pip install kvm-pilot` (batteries-included rule), and the `capabilities` tool's
+`live_evidence` annotation is **driver-granular**, not device+firmware — that
+tool is contractually offline (no network call, tested as such), so it cannot
+know which firmware it is facing; the device+firmware-granular annotation lives
+in `healthcheck` (`support-evidence`), which already probes firmware identity.
+The finding is INFO by default (no live evidence is the near-universal state
+for an alpha and must not inflate reports or feed the destructive gate) and
+WARNING only when a recorded live attempt actually failed.
 
 ## Orchestration — "Reflexes" edge-autonomy release (planned)
 

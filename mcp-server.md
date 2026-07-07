@@ -18,14 +18,16 @@ client/driver code stays stdlib-only; `mcp` is imported only in this subpackage.
 | Tool | Annotations | What it does |
 |---|---|---|
 | `info` | `readOnlyHint` | Device / system info |
-| `healthcheck` | `readOnlyHint` | **Preflight audit** of the KVM itself — readiness/recovery, security posture, firmware currency (issue #80). Run this **first, on connecting to any device**, before trusting it for real work; a `CRITICAL` (e.g. no out-of-band recovery path) should gate any subsequent destructive op |
-| `capabilities` | `readOnlyHint` | Which capabilities the driver supports — **structural/offline** (no network, no preflight). Answers "which tools/actions can this device serve?" so you can pick the right interface up front |
+| `healthcheck` | `readOnlyHint` | **Preflight audit** of the KVM itself — readiness/recovery, security posture, firmware currency (issue #80). Run this **first, on connecting to any device**, before trusting it for real work; a `CRITICAL` (e.g. no out-of-band recovery path) should gate any subsequent destructive op. Includes a `support-evidence` finding naming what has (and has NOT) been live-verified on this exact device+firmware (#102) |
+| `capabilities` | `readOnlyHint` | Which capabilities the driver supports — **structural/offline** (no network, no preflight). Answers "which tools/actions can this device serve?" so you can pick the right interface up front. Also carries `live_evidence`: which device+firmware combos this driver has real-hardware run evidence for |
+| `support_matrix` | `readOnlyHint` | What has actually been **exercised on real hardware**, per device+firmware+capability — aggregated from the run ledger shipped in the package (the wiki Hardware-Compatibility data) plus each combo's derived maturity level (#98), offline, no device call. Anything in `never_exercised` (or a combo with no row) is unverified: confirm destructive steps with the user |
 | `power_state` | `readOnlyHint` | `powered_on` plus ATX detail where the driver has it |
 | `logs` | `readOnlyHint` | Device/host event log as text (`seek` = seconds of lookback). The text diagnostic when video/streamer/power looks wrong — it names a fault (e.g. a stuck encoder behind a `snapshot` 503) a screenshot can't |
 | `snapshot` | `readOnlyHint` | Current screen, returned as a real JPEG **image** content block the model can see. The JSON payload carries the live `signal` state (online/resolution/fps/format) and `unchanged_since_last_snapshot` — byte-identical pixels across an expected screen change are stale/cached: verify via `signal` + `logs` before acting (#141/#143) |
 | `classify_screen` | `readOnlyHint` | Boot/run phase. Uses the server-side vision backend (Anthropic or a local VLM, see below) when configured; **if the server has no vision key it falls back to caller-side** — returning the screenshot + prompt/schema for a vision-capable agent to classify. Cheap on-device gates (power-off/no-signal/boot-progress/OCR) resolve with no key at all. Result is a `mode="server"` dict, or a `[json, image]` list to classify yourself |
+| `wait_for_state` | `readOnlyHint` | Block (bounded) until the screen reaches a named boot/run phase — the MCP twin of CLI `watch`. Validates the phase token up front, polls the cheap gates + server-side vision with backoff, emits MCP progress per poll, and returns the reached phase + confidence + a `frame_ref` to anchor a follow-up `mouse` click; a timeout comes back as a same-path `reached: false` result with the last observed state. `timeout` is capped server-side at 300 s — chain calls for longer waits. **Needs server-side vision for phases the cheap gates can't resolve**: with no vision key it fails fast pointing you at `classify_screen` polling (caller-side classification) instead of burning the timeout |
 | `ssh_reachable` | `readOnlyHint` | Is the **managed host's OS** reachable over SSH (in-band)? Targets the host *behind* the KVM (its own `ssh_host`), not the appliance — use it to prefer remote recovery before physical intervention. Pass `host=` to override the target at runtime (e.g. an install-time DHCP address the profile can't know); also surfaced as an `ssh-reachable` healthcheck when `ssh_host` is configured |
-| `list_virtual_media` | `readOnlyHint` | Inventory the KVM's virtual-media (MSD) storage: stored images (name/size/completeness), the selected drive image, and whether media is attached. **Check this before asking the operator to download or upload an ISO** — the image may already be on the device from an earlier job |
+| `list_virtual_media` | `readOnlyHint` | Inventory the KVM's virtual-media (MSD) storage: stored images (name/size/completeness), the selected drive image, and whether media is attached. **Check this before asking the operator to download or upload an ISO** — the image may already be on the device from an earlier job; on brands with a known host-visible gadget name it also returns `host_visible_as` — the device name the target's boot menu shows when the medium is truly presented (e.g. 'Glinet Optical Drive' on GLKVM, #78); its absence next to a generic CD/DVD entry means the media is not really inserted |
 | `power` | `destructiveHint` | `on` / `off` / `off-hard` / `reset` — **disabled unless the operator opts in** (`KVM_PILOT_MCP_ALLOW_POWER`) |
 | `type_text` | `destructiveHint` | Type text on the host console (HID keyboard) — needs `KVM_PILOT_MCP_ALLOW_HID` + per-invocation approval |
 | `press_key` | `destructiveHint` | Press one key (e.g. `Enter`, `F2`) — needs `KVM_PILOT_MCP_ALLOW_HID` + approval |
@@ -64,9 +66,27 @@ come back as a normal result with `approved: false` and a reason — the agent c
 re-plan, never left hanging. Each result carries a stable `invocation_id` and both
 `transport` and `effect` (the signed/expiring audit receipt is a later step, #72).
 
+#### Troubleshooting: act tools denied with `approval cancel` / `denied by approver` (#149)
+
+**Symptom:** every act tool returns `approved: false` with `approver: null` and
+`denied_reason: "approval cancel"` (or `"denied by approver"` / `"approval
+decline"` after a mis-click or explicit no), while the read-only tools
+(`snapshot`, `info`, `logs`) keep working — it looks like the host is ignoring
+input. **Cause:** the client killed the approval prompt, not the device: chat
+clients tie a pending elicitation to the conversational turn, so sending a new
+chat message cancels the in-flight approval. The action never reached the
+target. The denial result names this in its `remediation` field. **Fix:** answer
+the approval prompt before sending another message — `approval cancel` is benign
+and retryable. If per-call approvals keep failing in that client, the operator
+can set `KVM_PILOT_MCP_ELICIT=off` in the server env and reconnect: the `ALLOW_*`
+effect gate plus per-call `confirm=true` then become the standing authorization.
+**Trade-off:** that disables per-call human approval — an operator decision, not
+a default. (A duration-scoped standing approval that would remove the
+per-keystroke re-prompt without giving up human sign-off is tracked in #72.)
+
 ### Which tools work with which driver
 
-| Driver kind | `info` | `healthcheck` | `capabilities` | `power_state` | `logs` | `snapshot` | `classify_screen` | `power` |
+| Driver kind | `info` | `healthcheck` | `capabilities` | `power_state` | `logs` | `snapshot` | `classify_screen` / `wait_for_state` | `power` |
 |---|---|---|---|---|---|---|---|---|
 | `pikvm` / `glkvm` / `blikvm` | ✅ | ✅ | ✅ | ✅ (with ATX detail) | ✅ | ✅ | ✅ | ✅ |
 | `redfish` (iDRAC, iLO, XCC, OpenBMC, …) | ✅ | ✅ (checks it can't serve are omitted) | ✅ | ✅ | ✅ | ❌ no video capability | ❌ no video capability | ✅ |
@@ -74,13 +94,15 @@ re-plan, never left hanging. Each result carries a stable `invocation_id` and bo
 
 A tool the active driver cannot serve returns a clean MCP tool error naming
 the driver kind and the missing capability (it never `AttributeError`s).
+`support_matrix` takes no profile and contacts no device — it works identically
+for every driver.
 
 ### What this server does *not* expose — use another interface
 
 The MCP surface is deliberately small. For anything outside the table, pick the
 right interface (the skill's *Choosing an interface* matrix is the full guide):
 
-- **`firmware-check`/`firmware-update`, `events`, `watch`** → the **CLI**
+- **`firmware-check`/`firmware-update`, `events`** → the **CLI**
   (`kvm-pilot <cmd>`); no MCP tool.
 - **MSD mode switching** → the **Python library**.
 - **Reboot the KVM appliance / restart `kvmd`** → **out-of-band SSH** to the
@@ -157,13 +179,13 @@ kvm-pilot-mcp                    # start the stdio server (or: python -m kvm_pil
 | `KVM_PILOT_MCP_ALLOW_MEDIA` | **Operator-only** opt-in enabling virtual media (`mount_iso`, `eject`) |
 | `KVM_PILOT_MCP_ALLOW_SSH` | **Operator-only** opt-in that enables the `ssh_exec` tool (`1`/`true`/`yes`) |
 | `KVM_PILOT_MCP_PROFILES` | **Fail-closed** allowlist of profile names the server may target (comma-separated). Unset = no allowlist; set-but-empty = allow nothing; a target not on the list is refused (never a fall-back to all configured hosts) |
-| `KVM_PILOT_MCP_ELICIT` | Set to `off` to force the pre-authorized posture (env gate + `confirm=true`) even for elicitation-capable clients; otherwise a per-invocation human approval is requested when the client supports it |
+| `KVM_PILOT_MCP_ELICIT` | Set to `off` to force the pre-authorized posture (the `ALLOW_*` env gate + per-call `confirm=true` become the standing authorization) even for elicitation-capable clients; otherwise a per-invocation human approval is requested when the client supports it. The escape hatch when a chat client keeps cancelling pending approvals (`denied_reason: "approval cancel"`, see troubleshooting above) — trade-off: `off` disables per-call human approval, an operator decision |
 | `KVM_PILOT_SSH_HOST` / `KVM_PILOT_SSH_USER` / `KVM_PILOT_SSH_PORT` / `KVM_PILOT_SSH_KEY` | The **managed host's** SSH target (a different machine from the KVM) for `ssh_reachable` / `ssh_exec`; also settable per-profile as `ssh_host` etc. |
 | `KVM_PILOT_MCP_DRY_RUN` | Build every driver with `dry_run=True`; destructive calls are logged, never sent |
-| `KVM_PILOT_VISION_BACKEND` | Vision backend for `classify_screen`: `anthropic` (default) or `local` (any OpenAI-compatible VLM: LM Studio, Ollama, vLLM) |
+| `KVM_PILOT_VISION_BACKEND` | Vision backend for `classify_screen` / `wait_for_state`: `anthropic` (default) or `local` (any OpenAI-compatible VLM: LM Studio, Ollama, vLLM) |
 | `KVM_PILOT_VISION_URL` | Base URL of the local VLM (required for `local`) |
 | `KVM_PILOT_VISION_MODEL` | Vision model id — required for `local`; optional pin for `anthropic` (otherwise the newest model is auto-resolved once per process) |
-| `ANTHROPIC_API_KEY` | The `anthropic` vision backend uses it when set; **not required** — without any vision key, `classify_screen` falls back to caller-side classification (returns the screenshot + prompt for a vision-capable agent) |
+| `ANTHROPIC_API_KEY` | The `anthropic` vision backend uses it when set; **not required** — without any vision key, `classify_screen` falls back to caller-side classification (returns the screenshot + prompt for a vision-capable agent); `wait_for_state` needs server-side vision for non-cheap-gate phases and errors fast otherwise (pointing at `classify_screen` polling) |
 
 ## Claude Desktop
 

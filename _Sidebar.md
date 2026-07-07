@@ -10,6 +10,7 @@
 - [[Redfish reference|redfish]]
 - [[Firmware registry|firmware-registry]]
 - [[Remote firmware update|firmware-update]]
+- [[Unattended Linux installs|unattended-install]]
 - [[Claude skill|skill]]
 - [[MCP server|mcp-server]]
 - [[Contributing|CONTRIBUTING]]

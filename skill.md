@@ -46,15 +46,16 @@ remote before physical**, below).
 |---|---|---|
 | See the screen as a model-visible image | **MCP** `snapshot` | Returns a real image content block — no screenshot-file round-trip. CLI `snapshot` writes a file. The JSON payload carries `signal` (online/resolution/fps/format) and `unchanged_since_last_snapshot` — a byte-identical frame when the screen should have changed means stale/cached pixels: check `signal` + `logs` before trusting or acting on it. |
 | Classify boot/run phase | **MCP** `classify_screen` | Uses the server's vision backend if configured; **with no server key it falls back to caller-side** — hands you the screenshot + prompt to classify yourself (a `[json, image]` result). CLI: `classify` / `watch`. |
+| Wait for a boot/run phase | **MCP** `wait_for_state` or CLI `watch` | Bounded server-side wait (≤ 300 s per call — chain calls for long installs; the timeout result carries the last observed state). Success returns the final `frame_ref` for a follow-up `mouse` click. Phases the cheap gates can't resolve need server-side vision — with no server key it errors fast: poll `classify_screen` (caller-side) instead. |
 | Preflight audit (run first) | **MCP** `healthcheck` or CLI `healthcheck` | The intake gate — see below. |
 | Device info / host power state | **MCP** `info` / `power_state`, or CLI | Either works. |
 | List what the driver supports | **MCP** `capabilities` or CLI `capabilities` | Structural/offline — no network, no preflight. Use it to pick the right interface up front. |
 | **Read the device/host event log** | **MCP** `logs` or **CLI `logs`** | The text diagnostic when video/streamer/power looks wrong — it names a fault (e.g. a stuck encoder behind a `snapshot` 503) a screenshot can't. |
 | Type / press a key / send a shortcut on the host console | **MCP** `type_text` / `press_key` / `send_shortcut` / `ctrl_alt_delete`, or CLI `type` / `key` | HID input, gated by effect: needs `KVM_PILOT_MCP_ALLOW_HID` + per-call approval; a reboot chord (Ctrl+Alt+Del, SysRq) needs `ALLOW_POWER`. |
 | Move / click the mouse (installers, BIOS, desktops) | **MCP** `mouse` | Absolute positioning; `percent` coords by default. A click must carry `observed_frame_ref` from a recent `snapshot` (refused if the host rebooted since). Needs `KVM_PILOT_MCP_ALLOW_HID`. |
-| See what media is already on the KVM | **MCP** `list_virtual_media` or CLI `media-list` | Read-only MSD inventory. **Check this before asking the user to download or upload an ISO** — the image may already be in storage from an earlier install; mount it instead of round-tripping gigabytes. |
+| See what media is already on the KVM | **MCP** `list_virtual_media` or CLI `media-list` | Read-only MSD inventory. **Check this before asking the user to download or upload an ISO** — the image may already be in storage from an earlier install; mount it instead of round-tripping gigabytes. The reply's `host_visible_as` (when present) is the device name the target's boot menu shows for truly presented media — match it to confirm readiness and to pick the correct boot entry instead of guessing. |
 | Mount / eject install media | **MCP** `mount_iso` / `eject`, or CLI `mount` / `eject` | Virtual media (ISO path or URL). MCP needs `KVM_PILOT_MCP_ALLOW_MEDIA` + approval. |
-| firmware-check/update, events, watch | **CLI only** | The MCP server does not expose these. |
+| firmware-check/update, events | **CLI only** | The MCP server does not expose these. |
 | MSD mode switching | **Python library only** | Not in MCP or CLI. |
 | Change **host** power (on/off/cycle/reset) | **MCP `power`** (gated) or CLI `power` / `power-cycle` | Destructive — confirm each step. MCP `power` is operator-enabled + per-call approval. |
 | Reboot the **KVM appliance** / restart `kvmd` / inspect `/etc/kvmd` | **SSH to the appliance** | No kvm-pilot interface does this — out-of-band only. |
@@ -106,7 +107,9 @@ Prefer remote recovery, in this order, and present the options in this order:
 ### Enabling the MCP server
 
 **The tools it exposes**, all named `mcp__kvm-pilot__<tool>`:
-- Read-only: `info`, `power_state`, `capabilities`, `healthcheck`, `logs`,
+- Read-only: `info`, `power_state`, `capabilities`, `support_matrix` (what's
+  been exercised live per device+firmware, plus its derived maturity — check it
+  before trusting a capability that matters), `healthcheck`, `logs`,
   `snapshot` (model-visible JPEG), `classify_screen` (boot/run phase — uses a
   server-side vision backend if configured, else falls back to caller-side
   classification), `ssh_reachable`, `list_virtual_media` (MSD storage
@@ -122,6 +125,19 @@ Prefer remote recovery, in this order, and present the options in this order:
   - `ctrl_alt_delete` — a reboot, so it needs `ALLOW_POWER` (not the HID gate)
   - `mount_iso` / `eject` — virtual media (`KVM_PILOT_MCP_ALLOW_MEDIA`)
   - `ssh_exec` — run a command over SSH (`KVM_PILOT_MCP_ALLOW_SSH`)
+
+**Approval posture in chat clients:** an elicitation-capable chat client raises
+a human approval prompt per act call, and sending a new chat message **cancels
+the pending prompt**. The signature is act results with `approved: false` +
+`approver: null` and `denied_reason: "approval cancel"` (or `"denied by
+approver"` after a mis-click) while read-only tools keep working. That is an
+approval-delivery problem, not a device fault — the action never reached the
+target. Do **not** silently retry into repeated cancellations: relay the
+result's `remediation` field to the user. Their options: answer the approval
+prompt before typing the next message, or (operator decision) set
+`KVM_PILOT_MCP_ELICIT=off` in the server env and reconnect, making the
+`ALLOW_*` effect gate + per-call `confirm=true` the standing authorization —
+at the cost of per-call human approval.
 
 Every tool takes an optional `profile` argument to pick a device from
 `~/.config/kvm-pilot/config.toml`; omit it to use the server's default profile.
@@ -160,7 +176,8 @@ and cross-check signals:
 
 - **Parallel intake.** Gather `healthcheck` + `info` + `capabilities` + `logs`
   (+ `firmware-check`) at once rather than serially.
-- **Cross-signal during long waits.** While a vision `watch` waits for a boot
+- **Cross-signal during long waits.** While a vision wait (`wait_for_state` /
+  CLI `watch`) waits for a boot
   phase, tail `logs`/`events` alongside it, so a text signal can confirm or
   contradict the pixel read (the operator-side of #13's sensing hierarchy).
 - **Mix channels.** The in-session MCP image path and a CLI `events`/`logs`
@@ -168,6 +185,30 @@ and cross-check signals:
 - **Never parallelize state changes.** Serialize anything destructive (power,
   media, keystrokes) behind a single confirm gate; concurrency is for read-only
   observation only.
+
+## Installing Linux? Switch to text mode + SSH first
+
+When the task is a Linux install through the KVM, do **not** click through the
+graphical installer (coordinates are unreliable, #128/#129). Before the
+installer boots, edit the boot entry over HID — `e` at GRUB / `Tab` at syslinux
+(`press_key`/`send_shortcut` + `type_text`) — append the distro's text+SSH args,
+boot (`Ctrl+X`/`Enter`), and finish over SSH:
+
+| Family | Append / do |
+|---|---|
+| Fedora/RHEL/Rocky/Alma | `inst.sshd inst.text` (+`inst.lang=en_US`; `inst.ks=<url>` for fully automatic) |
+| Debian / Ubuntu-legacy d-i | `anna/choose_modules=network-console network-console/password=<pw>` — SSH in as `installer` |
+| Ubuntu Server (Subiquity) | live sshd already running; `autoinstall ds=nocloud-net;s=<url>` for hands-off |
+| openSUSE/SLES | `ssh=1 ssh.password=<pw>`, then run `yast.ssh` in the session |
+| Arch / Alpine | none — live-ISO shell: `passwd` + start `sshd` |
+
+After boot: discover the DHCP IP (`ssh-bootstrap` OCRs it off the console; or
+DHCP leases), verify `ssh_reachable(host=…)`, then drive via `ssh_exec`. Already
+stuck in a GUI installer? `kvm-pilot ssh-bootstrap` retrofits the channel (see
+the interface table). Caution: installer sshd is weakly authenticated (Anaconda
+`inst.sshd` = passwordless root) — LAN-you-own only, set credentials immediately.
+Full matrix + rationale:
+[docs/unattended-install.md](https://github.com/DustinTrap/kvm-pilot/blob/main/docs/unattended-install.md).
 
 ## Setup
 
@@ -284,14 +325,40 @@ clicks), GPIO, Redfish resets — are gated by `SafetyPolicy`
   returning `False` blocks the call with `SafetyError`.
 
 When acting on a user's real hardware, remember most device+capability combos
-are still unverified (check the Hardware-Compatibility matrix) — confirm each
-destructive step with the user first unless they have explicitly said otherwise.
+are still unverified (check the `support_matrix` MCP tool or the
+Hardware-Compatibility wiki page) — confirm each destructive step with the user
+first unless they have explicitly said otherwise.
+
+## Target context — whose locale, keyboard, and timezone? (#79)
+
+The machine behind the KVM is not the machine the operator is sitting at. When
+a flow asks for **language/locale, keyboard layout, or timezone** — an OS
+installer's first screens, first-boot setup, or any answer file you generate —
+**ask the user whether their local context applies to the target before
+answering.** The target may be in another region (colo, remote DC, another
+country) or destined for a different keyboard layout than the operator's laptop.
+
+- Offer the operator's detected values as the **default-but-confirmable**
+  answer, never a silent assumption. Detect them from `$LANG`,
+  `localectl` / `timedatectl` (Linux), or `defaults read -g AppleLocale` +
+  `readlink /etc/localtime` (macOS).
+- One question covers the flow: *"Use this machine's settings (`en_US.UTF-8`,
+  `us`, `America/Los_Angeles`) for the target, or configure it differently?"*
+  Reuse the answer for every later locale/keyboard/timezone prompt in the same
+  install rather than re-asking.
+- **Keyboard layout also affects your own typing.** kvm-pilot sends text as HID
+  scancodes translated with a US keymap (library default `keymap="en-us"`;
+  the MCP and CLI act tools don't expose a keymap option), and the target
+  decodes scancodes per *its* configured layout. If the user picks a non-US
+  layout for the target, later `type_text` symbols/passwords can land wrong —
+  prefer `press_key` navigation, or hand off to SSH once it's up.
 
 ## CLI
 
 The CLI covers the **full surface** and is the only interface for
-`firmware-check`/`firmware-update`, `events`, `watch`, and `ssh-bootstrap`
-(see the interface matrix above — keyboard/mouse/media DO have MCP act tools
+`firmware-check`/`firmware-update`, `events`, and `ssh-bootstrap`
+(see the interface matrix above — `watch` now has an MCP twin,
+`wait_for_state`; keyboard/mouse/media DO have MCP act tools
 since 0.1.0a8). Use the MCP server for the visual loop (`snapshot`/`classify`)
 and the gated act/power tools inside an agent session; use the CLI for
 everything else and for one-off checks when no MCP host is in the loop.
