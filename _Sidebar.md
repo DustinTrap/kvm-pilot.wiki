@@ -3,6 +3,8 @@
 - [[Home]]
 - [[Getting started|getting-started]]
 - [[Architecture|architecture]]
+- [[Driver features|driver-features]]
+- [[Test plan|test-plan]]
 - [[CLI reference|cli]]
 - [[Configuration|configuration]]
 - [[Design decisions|decisions]]
