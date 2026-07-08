@@ -19,4 +19,5 @@
 - [[Security policy|SECURITY]]
 - [[Analysis: 2026-07-01 deep review|2026-07-01-deep-review]]
 - [[Analysis: 2026-07-03 RM1PE firmware + encoder|2026-07-03-rm1pe-firmware-and-encoder]]
+- [[Analysis: 2026-07-08 a13→a14 performance|2026-07-08-perf-a13-a14]]
 - [[Hardware compatibility|Hardware-Compatibility]]
