@@ -95,7 +95,10 @@ firmware_version)` combo is. The levels are **derived — never hand-set** — b
 `kvm_pilot.maturity` from **live** runs only (`source: "real"` in
 `src/kvm_pilot/data/test_runs.jsonl` — shipped in the wheel since #102, so
 installed consumers can read the evidence offline); synthetic/mock runs never
-promote anything.
+promote anything. The derived level per `(device, firmware)` also renders as
+the **Maturity column** on the generated wiki
+[Hardware-Compatibility](https://github.com/DustinTrap/kvm-pilot/wiki/Hardware-Compatibility)
+page (#103).
 
 | level | rule (per capability, from its live pass history) |
 |---|---|
@@ -162,6 +165,8 @@ release — GLKVM exposes both at `/api/upgrade/compare` (`local_version` vs
 `get_firmware_info()` reports the **product** firmware the operator sees (GLKVM
 uses `/api/upgrade/version` → `V1.9.1 release1 (RM1PE)`), not just the kvmd
 component version, so the report and the registry key match the UI.
+
+> V1.9.1 release1 is confirmed **installable on the RM1PE via the GL web console** (live-verified, #177); the `/api/upgrade/*` flash path remains unverified/no-op (#94/#95) — the registry's `remote_update` profile and the `firmware-flash-webui-only` quirk carry this.
 
 ## Distribution & refresh
 
