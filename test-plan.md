@@ -50,7 +50,7 @@ that varies across identical repeats is also a finding (§6).
 ## 1. Scope & inventory — organize by capability
 
 Test the whole product surface: **the CLI (29 subcommands)** and **the MCP server
-(~24 tools)**. Organize the plan by **capability**, not by command name, so the
+(~25 tools)**. Organize the plan by **capability**, not by command name, so the
 same plan maps onto any driver — a Redfish BMC has no `Video`, a GL unit has no
 `Sensors`, and the capability grouping tells you which rows to skip vs. must-test
 for the device in front of you. Capabilities are the `Capability` protocols in
@@ -67,7 +67,7 @@ from `src/kvm_pilot/mcp/README.md`.
 | **Sensors** | `sensors` | — | BMC drivers only; skip on GL/PiKVM. |
 | **Logs** | `logs` | `logs` | The text channel that names a fault a screenshot can't (e.g. stuck encoder behind a 503). |
 | **BootProgress** | `boot-progress` | — | BMC BootProgress; part of the vision/sensing hierarchy for phase. |
-| **FirmwareUpdate** | `firmware-check`, `firmware-update` ⚡ | — (CLI only) | **Highest brick risk** — see §7. `firmware-update` plans by default; `--execute` flashes. Validate #94/#95 no-op detection. |
+| **FirmwareUpdate** | `firmware-check`, `firmware-update` ⚡ | `file_firmware_report` ⚡ (external write, #190) | **Highest brick risk** — see §7. `firmware-update` plans by default; `--execute` flashes; the flash itself stays CLI-only. Validate #94/#95 no-op detection. |
 | **Events** | `events` | — (CLI only) | WebSocket stream; `websocket-client` is a base dep (bundled). |
 | **RemoteShell / SSH** | `ssh-check`, `ssh-exec` ⚡, `ssh-discover`, `ssh-bootstrap` ⚡ | `ssh_reachable`, `ssh_exec` ⚡, `ssh_discover` | In-band to the **managed host** (behind the KVM), not the appliance. `ssh-discover` is an active scan — opt-in, your networks only. |
 | **Appliance-SSH** (recovery) | `appliance` (loadavg/reboot ⚡), `paths` | `appliance_status`, `access_paths`, `appliance_reboot` ⚡ | SSH to the **KVM's own OS** (`root@<kvm-ip>`). **loadavg is NOT a health signal on RV1126** (self-inflates to ~10 idle). `appliance_reboot` is never automated. |
@@ -342,6 +342,17 @@ and the shipped support matrix
   outcome}]` list. Record the observed reliability per capability from your table
   (§8), including the **false reports** (a false-pos on `power` is a `passed:
   false` on `power` with the outcome noted).
+- A capability entry MAY additionally carry the **conditions it was observed
+  under** ([#156](https://github.com/DustinTrap/kvm-pilot/issues/156)):
+  `"conditions": {"resolution": "2560x1440", "encoder_format": "h264",
+  "snapshot_cached": false, "jpeg_sink_clients": false}` — sourced from
+  `video_signal_info()` + streamer state at test time. **Always record these on
+  `snapshot` rows** (pass AND fail): the snapshot outcome on GL hardware is a
+  function of resolution × encoder mode × cache/sink state, so a bare boolean
+  makes two honest reports at different operating points read as a
+  contradiction (the [#180](https://github.com/DustinTrap/kvm-pilot/issues/180)
+  false-confidence incident). The field is optional and pre-#156 rows stay
+  valid; maturity derivation ignores it.
 - **Maturity is derived, never hand-set** (`maturity.py`): `alpha` (no live
   passes) → `beta` (≥1) → `rc` (≥3 across ≥2 dates) → `ga` (≥5 over ≥14 days, all
   after the last failure). A new failure resets the `ga` window. CI re-derives
