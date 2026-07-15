@@ -7,6 +7,7 @@
 - [[Test plan|test-plan]]
 - [[CLI reference|cli]]
 - [[Configuration|configuration]]
+- [[Troubleshooting & FAQ|troubleshooting]]
 - [[Design decisions|decisions]]
 - [[Reflexes (RFC)|reflexes]]
 - [[Redfish reference|redfish]]
@@ -18,8 +19,11 @@
 - [[MCP server|mcp-server]]
 - [[Contributing|CONTRIBUTING]]
 - [[Security policy|SECURITY]]
-- [[Analysis: 2026-07-01 deep review|2026-07-01-deep-review]]
-- [[Analysis: 2026-07-03 RM1PE firmware + encoder|2026-07-03-rm1pe-firmware-and-encoder]]
-- [[Analysis: 2026-07-08 a13→a14 performance|2026-07-08-perf-a13-a14]]
-- [[Analysis: 2026-07-08 a13→a14 end-to-end tasks|2026-07-08-e2e-leaner-cut]]
 - [[Hardware compatibility|Hardware-Compatibility]]
+
+#### Analysis (internal reports)
+
+- [[2026-07-01 deep review|2026-07-01-deep-review]]
+- [[2026-07-03 RM1PE firmware + encoder|2026-07-03-rm1pe-firmware-and-encoder]]
+- [[2026-07-08 a13→a14 performance|2026-07-08-perf-a13-a14]]
+- [[2026-07-08 a13→a14 end-to-end tasks|2026-07-08-e2e-leaner-cut]]
