@@ -19,6 +19,7 @@
 - [[Claude skill|skill]]
 - [[MCP server|mcp-server]]
 - [[Contributing|CONTRIBUTING]]
+- [[Writing a first-class driver|plugin-development]]
 - [[Security policy|SECURITY]]
 - [[Hardware compatibility|Hardware-Compatibility]]
 
