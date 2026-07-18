@@ -1,6 +1,6 @@
 # Hardware Compatibility (community-reported)
 
-_Auto-generated from 6 test run(s) · last updated 2026-07-18 02:41 UTC_
+_Auto-generated from 6 test run(s) · last updated 2026-07-18 04:30 UTC_
 
 Each cell shows the **pass rate** and sample count **n** for a capability on a device+firmware combo. Cells with fewer than 3 runs show `…` (insufficient data); `·` = never exercised.
 
