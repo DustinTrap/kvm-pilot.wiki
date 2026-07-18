@@ -11,6 +11,7 @@
 - [[Design decisions|decisions]]
 - [[Reflexes (RFC)|reflexes]]
 - [[Redfish reference|redfish]]
+- [[Intel AMT vPro reference|amt]]
 - [[Hardware test plan: iLO / iDRAC|hardware-test-plan-ilo-idrac]]
 - [[Firmware registry|firmware-registry]]
 - [[Remote firmware update|firmware-update]]
