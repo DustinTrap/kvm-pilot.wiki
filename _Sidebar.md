@@ -23,6 +23,12 @@
 - [[Intel AMT vPro reference|amt]]
 - [[Firmware registry|firmware-registry]]
 - [[Claude skill|skill]]
+- [[Skill playbook: interfaces|interfaces]]
+- [[Skill playbook: recovery|recovery]]
+- [[Skill playbook: setup & gates|setup]]
+- [[Skill playbook: Linux installs|linux-install]]
+- [[Skill playbook: target context|target-context]]
+- [[Skill playbook: Python library|library]]
 - [[MCP server|mcp-server]]
 - [[Hardware compatibility|Hardware-Compatibility]]
 

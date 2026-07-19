@@ -38,7 +38,14 @@ Descriptive: what exists and how it behaves.
 - [Redfish reference](redfish) — the BMC driver: hypermedia navigation, auth, and firmware quirks.
 - [Intel AMT / vPro reference](amt) — the AMT driver: WS-Man power/boot/inventory, SOL serial, and RFB KVM-redirection (firmware-level BIOS/GRUB screenshot + HID) ([#211](https://github.com/DustinTrap/kvm-pilot/issues/211)).
 - [Firmware registry](firmware-registry) — the firmware-currency check, the community registry data model, and the GitHub-based single-source-of-truth + ingestion design (#80 follow-up).
-- [Claude skill](skill) — the bundled skill for driving `kvm-pilot` from Claude.
+- [Claude skill](skill) — the bundled skill for driving `kvm-pilot` from Claude: the core rules plus a map of when to read each playbook.
+  Its playbooks (read at need-time; also re-served mid-session by the MCP `doctrine` tool, [#222](https://github.com/DustinTrap/kvm-pilot/issues/222)):
+  [interfaces](interfaces) —
+  [recovery](recovery) —
+  [setup & gates](setup) —
+  [Linux installs](linux-install) —
+  [target context](target-context) —
+  [Python library](library).
 - [MCP server](mcp-server) — the bundled Model Context Protocol server (`kvm-pilot-mcp`).
 - [Hardware-Compatibility list](https://github.com/DustinTrap/kvm-pilot/wiki/Hardware-Compatibility) — generated from the community run ledger: what has actually been exercised live, per device + firmware + capability.
 
