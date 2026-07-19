@@ -1,28 +1,46 @@
 ### kvm-pilot docs
 
 - [[Home]]
+
+#### Start here
+
 - [[Getting started|getting-started]]
-- [[Architecture|architecture]]
-- [[Driver features|driver-features]]
-- [[Test plan|test-plan]]
+
+#### Guides
+
+- [[Intel AMT onboarding runbook|amt-onboarding]]
+- [[Unattended Linux installs|unattended-install]]
+- [[Remote firmware update|firmware-update]]
+- [[Troubleshooting & FAQ|troubleshooting]]
+
+#### Reference
+
 - [[CLI reference|cli]]
 - [[Configuration|configuration]]
-- [[Troubleshooting & FAQ|troubleshooting]]
-- [[Design decisions|decisions]]
-- [[Reflexes (RFC)|reflexes]]
+- [[Driver features|driver-features]]
+- [[Architecture|architecture]]
 - [[Redfish reference|redfish]]
 - [[Intel AMT vPro reference|amt]]
-- [[Intel AMT onboarding runbook|amt-onboarding]]
-- [[Hardware test plan: iLO / iDRAC|hardware-test-plan-ilo-idrac]]
 - [[Firmware registry|firmware-registry]]
-- [[Remote firmware update|firmware-update]]
-- [[Unattended Linux installs|unattended-install]]
 - [[Claude skill|skill]]
 - [[MCP server|mcp-server]]
+- [[Hardware compatibility|Hardware-Compatibility]]
+
+#### Runbooks & test plans
+
+- [[Test plan|test-plan]]
+- [[Hardware test plan: iLO / iDRAC|hardware-test-plan-ilo-idrac]]
+
+#### Design records
+
+- [[Design decisions|decisions]]
+- [[Reflexes (RFC)|reflexes]]
+
+#### Project
+
 - [[Contributing|CONTRIBUTING]]
 - [[Writing a first-class driver|plugin-development]]
 - [[Security policy|SECURITY]]
-- [[Hardware compatibility|Hardware-Compatibility]]
 
 #### Analysis (internal reports)
 
