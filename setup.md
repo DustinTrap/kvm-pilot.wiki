@@ -24,8 +24,10 @@ pip install --pre "kvm-pilot[totp]"       # add if the device has 2FA enabled
 
 It's a pre-release, so `--pre` (or pinning the exact current version) is required — a bare
 `pip install kvm-pilot` deliberately picks up no pre-release. A single install brings
-the `kvm-pilot` CLI, the `kvm-pilot-mcp` server, and this skill. For the
-latest unreleased tree, install from git:
+the `kvm-pilot` CLI, the `kvm-pilot-mcp` server, and this skill. To make Claude
+Code discover the skill, run `kvm-pilot install-skill` (copies it to
+`~/.claude/skills/kvm-pilot`; re-run after upgrading, then restart the session).
+For the latest unreleased tree, install from git:
 
 ```bash
 pip install "kvm-pilot[totp,ws] @ git+https://github.com/DustinTrap/kvm-pilot"
@@ -58,10 +60,14 @@ every call returns 404. A firmware upgrade can revert it.
   the lockout-exposure view), `doctrine` (re-serve any topic of this operating
   doctrine — recovery, interfaces, setup, linux-install, target-context,
   library, or core — for mid-session re-anchoring; offline, no device I/O),
-  and `ssh_discover` (CIDR scan — RISKY/opt-in,
+  `session` (this server's current posture: dry-run/read-only state, which
+  effect gates are open by class name, the recent act journal, and the last
+  `wait_for_state` breadcrumb — call it first when resuming after a context
+  compaction), and `ssh_discover` (CIDR scan — RISKY/opt-in,
   needs `confirm=true`, user-owned networks only)
-- **Destructive act tools** — each needs the operator to opt the tool's *effect*
-  in via an env flag **and** a per-invocation approval (a human elicitation, or
+- **Act tools (gated state-changers; the irreversible ones are additionally
+  annotated destructive)** — each needs the operator to open the tool's
+  *effect gate* **and** a per-invocation approval (a human elicitation, or
   `confirm=true` under a standing policy):
   - `power` — on/off/cycle/reset (`KVM_PILOT_MCP_ALLOW_POWER`)
   - `wake` — Wake-on-LAN magic packet to the managed host, the out-of-band
