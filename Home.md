@@ -66,6 +66,7 @@ Decisions and RFCs, not how-tos.
 ## Project
 
 - [Contributing](CONTRIBUTING) — dev setup, the pre-PR checklist, and engineering principles.
+- [Coverage policy](coverage-policy) — the ratchet: a committed floor that only moves up.
 - [Writing a first-class driver](plugin-development) — the procedural guide for adding a new device driver/plugin to the fleet-wide quality bar: capabilities, the five test layers, every doc surface, and the reliability/maturity evidence chain, with a Definition-of-Done checklist ([#211](https://github.com/DustinTrap/kvm-pilot/issues/211)).
 - [Security policy](SECURITY) — reporting a vulnerability and operational guidance.
 

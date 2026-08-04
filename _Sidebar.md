@@ -45,6 +45,7 @@
 #### Project
 
 - [[Contributing|CONTRIBUTING]]
+- [[Coverage policy|coverage-policy]]
 - [[Writing a first-class driver|plugin-development]]
 - [[Security policy|SECURITY]]
 
