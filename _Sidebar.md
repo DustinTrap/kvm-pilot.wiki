@@ -9,6 +9,8 @@
 #### Guides
 
 - [[Intel AMT onboarding runbook|amt-onboarding]]
+- [[GLKVM onboarding runbook|glkvm-onboarding]]
+- [[IPMI onboarding runbook|ipmi-onboarding]]
 - [[Unattended Linux installs|unattended-install]]
 - [[Remote firmware update|firmware-update]]
 - [[Troubleshooting & FAQ|troubleshooting]]
