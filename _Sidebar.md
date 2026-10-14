@@ -4,6 +4,7 @@
 
 #### Start here
 
+- [[First run (tutorial, no hardware)|first-run]]
 - [[Getting started|getting-started]]
 
 #### Guides
