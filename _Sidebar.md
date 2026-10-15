@@ -20,6 +20,7 @@
 
 - [[CLI reference|cli]]
 - [[Configuration|configuration]]
+- [[Python library reference|python-library]]
 - [[Driver features|driver-features]]
 - [[Architecture|architecture]]
 - [[Redfish reference|redfish]]
